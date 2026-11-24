@@ -59,7 +59,7 @@ const STREAMING_REGION_GROUPS = [GROUPS.sg, GROUPS.hk, GROUPS.us, GROUPS.jp, GRO
 // 排除订阅中的信息节点，例如流量、到期时间、官网、客服等说明性节点
 // 这里使用 Mihomo 支持的 (?i) 大小写不敏感写法，由 Mihomo 运行时解释
 const NODE_EXCLUDE_FILTER =
-	'(?i)DIRECT|直接连接|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic|GB|Expire';
+	'(?i)DIRECT|直接连接|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic|Expire';
 
 // 家宽/落地类节点匹配，用于单独挑选住宅、家庭宽带、商宽、落地等节点
 const RESIDENTIAL_NODE_KEYWORDS = '家宽|家庭|商宽|住宅|原生|落地|专线|IEPL|IPLC|Starlink|星链|Residential|Home|ISP|Native|Fixed|Static|HKT|HKBN';
