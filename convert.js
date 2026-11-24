@@ -269,6 +269,51 @@ function buildProxyGroups() {
 	];
 }
 
+function nodeFilter(pattern) {
+	// 地区缩写两侧沿用 Mihomo 的 Unicode 单词边界。
+	const word = '\\p{L}\\p{Mn}\\p{Nd}\\p{Pc}\\u200c\\u200d';
+	const source = pattern.slice('(?i)'.length).replace(/\\b([^|]+?)\\b/g, '(?:^|[^' + word + '])$1(?![' + word + '])');
+	return new RegExp(source.replace(/\\d/g, '\\p{Nd}'), 'iu');
+}
+
+function removeEmptyProxyGroups(config) {
+	if (Object.keys(config['proxy-providers'] || {}).length) return;
+
+	const proxies = Array.isArray(config.proxies) ? config.proxies : [];
+	const names = proxies.map((proxy) => proxy?.name).filter((name) => typeof name === 'string');
+	const groups = config['proxy-groups'];
+	// 有匹配节点的组一定保留，节点收集和排序由 Mihomo 完成。
+	const withoutMatchedNodes = groups.filter((group) => {
+		if (!group['include-all']) return true;
+		const include = group.filter && nodeFilter(group.filter);
+		const exclude = nodeFilter(group['exclude-filter']);
+		return !names.some((name) => (!include || include.test(name)) && !exclude.test(name));
+	});
+
+	const removed = new Set();
+	let count;
+	do {
+		count = removed.size;
+		for (const { name, proxies: members = [] } of withoutMatchedNodes) {
+			if (members.every((member) => removed.has(member))) removed.add(name);
+		}
+	} while (removed.size !== count);
+	if (removed.size === 0) return;
+
+	config['proxy-groups'] = groups.filter((group) => !removed.has(group.name));
+	for (const group of config['proxy-groups']) {
+		if (group.proxies) group.proxies = group.proxies.filter((name) => !removed.has(name));
+	}
+
+	const resolve = (name) => removed.has(name) ? 'COMPATIBLE' : name;
+	for (const proxy of proxies) {
+		if (proxy?.['dialer-proxy']) proxy['dialer-proxy'] = resolve(proxy['dialer-proxy']);
+	}
+	config.rules = config.rules.map((rule) =>
+		rule.replace(/,([^,]+)(,no-resolve)?$/, (_, name, option = '') => ',' + resolve(name) + option),
+	);
+}
+
 // 给家宽/落地类节点设置前置代理组，形成链式代理
 function applyResidentialDialerProxy(config) {
 	if (!Array.isArray(config.proxies)) return;
@@ -292,5 +337,6 @@ function main(config) {
 		...buildRuleProviders(),
 	};
 	config.rules = buildRules();
+	removeEmptyProxyGroups(config);
 	return config;
 }
