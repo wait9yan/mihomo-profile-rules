@@ -207,7 +207,7 @@ function buildRules() {
 
 // 生成 select 策略组。
 // includeAll=true 时，会让 Mihomo 把所有订阅节点也纳入该组，并用 exclude-filter 排除信息节点。
-function selectGroup(name, proxies, includeAll = false, excludeFilter = NODE_EXCLUDE_FILTER, filter) {
+function selectGroup(name, proxies, includeAll = true, excludeFilter = NODE_EXCLUDE_FILTER, filter) {
 	const group = { name, type: 'select', proxies: [...proxies] };
 	if (includeAll) {
 		group['include-all'] = true;
@@ -236,7 +236,7 @@ function urlTestGroup(name, filter) {
 function buildProxyGroups() {
 	return [
 		// 核心手动选择与自动选择。
-		selectGroup(GROUPS.manual, [GROUPS.auto, GROUPS.residential, ...DEFAULT_REGION_GROUPS], true),
+		selectGroup(GROUPS.manual, [GROUPS.auto, GROUPS.residential, ...DEFAULT_REGION_GROUPS]),
 		urlTestGroup(GROUPS.auto),
 		// 业务策略组。不同服务的候选策略顺序来自默认模板
 		selectGroup(GROUPS.communication, [GROUPS.manual, GROUPS.auto, GROUPS.direct, ...DEFAULT_REGION_GROUPS]),
@@ -265,7 +265,7 @@ function buildProxyGroups() {
 		// 地区测速组，使用 include-all + filter 由 Mihomo 运行时筛选节点。
 		...DEFAULT_REGION_GROUPS.map((name) => urlTestGroup(name, REGION_PATTERNS[name])),
 		// 直连组只包含 Mihomo 内置 DIRECT。
-		selectGroup(GROUPS.direct, ['DIRECT']),
+		selectGroup(GROUPS.direct, ['DIRECT'], false),
 	];
 }
 
