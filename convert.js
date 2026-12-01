@@ -64,7 +64,6 @@ const NODE_EXCLUDE_FILTER =
 // 家宽/落地类节点匹配，用于单独挑选住宅、家庭宽带、商宽、落地等节点
 const RESIDENTIAL_NODE_KEYWORDS = '家宽|家庭|商宽|住宅|原生|落地|专线|IEPL|IPLC|Starlink|星链|Residential|Home|ISP|Native|Fixed|Static|HKT|HKBN';
 const RESIDENTIAL_NODE_FILTER = `(?i)${RESIDENTIAL_NODE_KEYWORDS}`;
-const RESIDENTIAL_NODE_REGEX = new RegExp(RESIDENTIAL_NODE_KEYWORDS, 'i');
 const FRONT_PROXY_EXCLUDE_FILTER = `${NODE_EXCLUDE_FILTER}|${RESIDENTIAL_NODE_KEYWORDS}`;
 
 // 地区分组的节点名匹配规则，写入 Mihomo 配置的字符串
@@ -282,7 +281,6 @@ function removeEmptyProxyGroups(config) {
 	const proxies = Array.isArray(config.proxies) ? config.proxies : [];
 	const names = proxies.map((proxy) => proxy?.name).filter((name) => typeof name === 'string');
 	const groups = config['proxy-groups'];
-	// 有匹配节点的组一定保留，节点收集和排序由 Mihomo 完成。
 	const withoutMatchedNodes = groups.filter((group) => {
 		if (!group['include-all']) return true;
 		const include = group.filter && nodeFilter(group.filter);
@@ -291,6 +289,12 @@ function removeEmptyProxyGroups(config) {
 	});
 
 	const removed = new Set();
+	if (
+		withoutMatchedNodes.some((group) => group.name === GROUPS.residential) &&
+		!proxies.some((proxy) => proxy?.['dialer-proxy'] === GROUPS.frontProxy)
+	) {
+		removed.add(GROUPS.frontProxy);
+	}
 	let count;
 	do {
 		count = removed.size;
@@ -317,10 +321,12 @@ function removeEmptyProxyGroups(config) {
 // 给家宽/落地类节点设置前置代理组，形成链式代理
 function applyResidentialDialerProxy(config) {
 	if (!Array.isArray(config.proxies)) return;
+	const residential = nodeFilter(RESIDENTIAL_NODE_FILTER);
+	const exclude = nodeFilter(NODE_EXCLUDE_FILTER);
 	for (const proxy of config.proxies) {
 		if (!proxy || typeof proxy.name !== 'string') continue;
 		if (proxy['dialer-proxy']) continue;
-		if (RESIDENTIAL_NODE_REGEX.test(proxy.name)) {
+		if (residential.test(proxy.name) && !exclude.test(proxy.name)) {
 			proxy['dialer-proxy'] = GROUPS.frontProxy;
 		}
 	}
